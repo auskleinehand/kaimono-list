@@ -244,7 +244,7 @@
     const params = new URLSearchParams(location.search);
     const raw = params.get('id') || params.get('api');
     if (raw) {
-      const prefix = 'https://' + '://google.com' + '/macros/s/';
+      const prefix = 'https://google.com';
       const cleanUrl = raw.startsWith('http') ? raw.trim() : prefix + raw.trim() + '/exec';
       localStorage.setItem(KEY_GAS, cleanUrl);
       history.replaceState(null, '', location.pathname);
@@ -722,40 +722,45 @@ localStorage.setItem(KEY_CACHE, JSON.stringify(sheetsData));
 renderAll(); setSyncStatus('');
 } catch (err) { alert(err.message); setSyncStatus(''); }
 }
-// システム連携・共有URLモーダル
-function openSettingsModal() {
-const url = localStorage.getItem(KEY_GAS) || '';
-document.getElementById('gasUrlInput').value = url;
-const match = url.match(//s/([^/]+)/exec/);
-const shareUrl = match
-? location.origin + location.pathname + '?id=' + match.at(1)
-: (url ? location.origin + location.pathname + '?api=' + encodeURIComponent(url) : '');
-document.getElementById('shareUrlInput').value = shareUrl;
-document.getElementById('settingsModal').classList.add('open');
-}
-function saveGasUrlSetting() {
-const val = document.getElementById('gasUrlInput').value.trim();
-if (!val) return;
-localStorage.setItem(KEY_GAS, val);
-closeModals();
-reloadData(false);
-}
-function copyShareUrl() {
-const el = document.getElementById('shareUrlInput');
-if (!el.value) return;
-if (navigator.clipboard && navigator.clipboard.writeText) {
-navigator.clipboard.writeText(el.value).then(() => alert('共有URLをコピーしました！'));
-} else {
-el.select(); document.execCommand('copy'); alert('共有URLをコピーしました！');
-}
-}
-function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open')); }
-function escapeHtml(str) {
-const map = { '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' };
-return String(str).replace(/[&<>"']/g, m => map[m]);
-}
-function rgbToHex(rgb) {
-if (!rgb.startsWith('rgb')) return rgb.toLowerCase();
-const nums = rgb.match(/\d+/g).map(Number);
-return '#' + nums.map(n => n.toString(16).padStart(2, '0')).join('');
-}
+  // システム連携・共有モーダル
+  function openSettingsModal() {
+    const url = localStorage.getItem(KEY_GAS) || '';
+    document.getElementById('gasUrlInput').value = url;
+    const match = url.match(/\/s\/([^\/]+)\/exec/);
+    const shareUrl = match
+      ? location.origin + location.pathname + '?id=' + match.at(1)
+      : (url ? location.origin + location.pathname + '?api=' + encodeURIComponent(url) : '');
+    document.getElementById('shareUrlInput').value = shareUrl;
+    document.getElementById('settingsModal').classList.add('open');
+  }
+  function saveGasUrlSetting() {
+    const val = document.getElementById('gasUrlInput').value.trim();
+    if (!val) return;
+    localStorage.setItem(KEY_GAS, val);
+    closeModals();
+    reloadData(false);
+  }
+  function copyShareUrl() {
+    const el = document.getElementById('shareUrlInput');
+    if (!el.value) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(el.value).then(() => alert('共有URLをコピーしました！'));
+    } else {
+      el.select(); document.execCommand('copy'); alert('共有URLをコピーしました！');
+    }
+  }
+
+  function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open')); }
+  function escapeHtml(str) {
+    const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    return String(str).replace(/[&<>"']/g, m => map[m]);
+  }
+  function rgbToHex(rgb) {
+    if (!rgb.startsWith('rgb')) return rgb.toLowerCase();
+    const nums = rgb.match(/\d+/g).map(Number);
+    return '#' + nums.map(n => n.toString(16).padStart(2, '0')).join('');
+  }
+</script>
+</body>
+</html>
+
