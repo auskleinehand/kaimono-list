@@ -253,20 +253,24 @@
     initColorPalettes();
     setupSwipe();
 
-    // オフラインでも即表示できるようキャッシュを先に描画
+    // キャッシュがあれば復元、なければ初期シート（スーパー）を仮作成してすぐ使えるようにする
     try {
       const cached = JSON.parse(localStorage.getItem(KEY_CACHE));
-      if (cached && cached.length) { sheetsData = cached; renderAll(); }
+      if (cached && cached.length) sheetsData = cached;
     } catch (e) {}
+
+    if (!sheetsData || !sheetsData.length) {
+      sheetsData = [{ name: 'スーパー', color: '#4CAF50', items: [] }];
+    }
+    renderAll();
 
     if (localStorage.getItem(KEY_GAS)) {
       reloadData(false);
     } else {
-      document.getElementById('currentTitle').textContent = '未設定（⚙からURL登録）';
       openSettingsModal();
     }
 
-    // アプリに戻った時と30秒ごとに裏側で最新データを同期
+    // 30秒ごとに裏側で最新データを同期
     setInterval(() => {
       if (document.visibilityState === 'visible' && localStorage.getItem(KEY_GAS) && !saveTimer) {
         reloadData(true);
@@ -274,11 +278,6 @@
     }, 30000);
   };
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && localStorage.getItem(KEY_GAS) && !saveTimer) {
-      reloadData(true);
-    }
-  });
 
   // GAS API（POST）呼び出し共通関数
   async function callGasPost(payload) {
