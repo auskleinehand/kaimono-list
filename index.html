@@ -480,9 +480,9 @@
   function toggleCheck(idx) {
     const items = sheetsData.at(currentIdx).items;
     if (idx < 0 || idx >= items.length) return;
+    saveUndoState();
     const target = items.splice(idx, 1).at(0);
     if (!target) return;
-    saveUndoState();
     target.checked = !target.checked;
     if (target.checked) {
       items.push(target);
@@ -494,6 +494,7 @@
     renderAll();
     triggerSave();
   }
+
 
   function addItem() {
     if (!sheetsData.length) return;
