@@ -728,7 +728,6 @@ renderAll(); setSyncStatus('');
   function openSettingsModal() {
     const url = localStorage.getItem(KEY_GAS) || '';
     document.getElementById('gasUrlInput').value = url;
-    // /s/ の後ろにあるID部分だけを確実に抜き出す
     const match = url.match(/\/s\/([a-zA-Z0-9_-]+)/);
     const shareUrl = match
       ? location.origin + location.pathname + '?id=' + match[1]
