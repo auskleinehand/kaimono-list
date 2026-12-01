@@ -106,12 +106,13 @@
     }
   </style>
 </head>
+  
 <body>
 <header id="appHeader">
   <div><h1 id="currentTitle">買い物リスト</h1></div>
   <div class="header-actions">
     <span id="syncStatus" class="sync-badge"></span>
-    <button class="icon-btn" id="undoBtn" onclick="undoLastAction()" style="opacity:0.4;" disabled>↶ 戻す</button>
+    <button class="icon-btn" id="undoBtn" onclick="undoLastAction()" style="opacity:0.4;" disabled>↩ 戻す</button>
     <button class="icon-btn" onclick="openColorModal()">🎨</button>
     <button class="icon-btn" onclick="openSettingsModal()">⚙</button>
   </div>
@@ -126,6 +127,7 @@
   <button class="add-btn" onclick="addItem()">追加</button>
 </div>
 <button class="fab-add-btn" type="button" onclick="openAddItemModal()">＋</button>
+
 <!-- スマホ用：項目追加モーダル -->
 <div class="modal-bg" id="addItemModal">
   <div class="modal">
@@ -201,25 +203,19 @@
   </div>
 </div>
 
-<!-- システム連携・共有モーダル（GitHub＋GAS接続用） -->
+<!-- データ連携設定モーダル -->
 <div class="modal-bg" id="settingsModal">
   <div class="modal">
-    <h3>データ連携・家族と共有</h3>
-    <div style="font-size:12px; color:#666; margin-bottom:6px;">GASのWebアプリURL：</div>
-    <input type="text" id="gasUrlInput" placeholder="https://google.com...">
-    <div style="margin-top:14px; font-size:12px; color:#666; margin-bottom:6px;">家族・他端末用の自動連携URL：</div>
-    <div style="display:flex; gap:6px;">
-      <input type="text" id="shareUrlInput" readonly style="background:#f4f5f7; font-size:12px;">
-      <button type="button" class="btn-primary" style="padding:8px 12px; border:none; border-radius:6px; white-space:nowrap;" onclick="copyShareUrl()">コピー</button>
-    </div>
+    <h3>データ連携設定</h3>
+    <div style="font-size:12px; color:#666; margin-bottom:6px;">GASのWebアプリURL（末尾が /exec のもの）：</div>
+    <input type="text" id="gasUrlInput" placeholder="https://google.com">
     <div class="modal-btns">
-      <button type="button" onclick="reloadData(false)" style="margin-right:auto;">Sync</button>
+      <button type="button" onclick="reloadData(false)" style="margin-right:auto;">手動同期</button>
       <button type="button" onclick="closeModals()">閉じる</button>
       <button type="button" class="btn-primary" onclick="saveGasUrlSetting()">保存</button>
     </div>
   </div>
 </div>
-
 <script>
   const KEY_GAS = 'shopping_gas_url_v1';
   const KEY_CACHE = 'shopping_cache_v1';
@@ -242,20 +238,9 @@
   }
 
   window.onload = function() {
-    // URLパラメータ（?id=xxx または ?api=xxx）から自動連携
-    const params = new URLSearchParams(location.search);
-    const raw = params.get('id') || params.get('api');
-    if (raw) {
-      const prefix = 'https://google.com';
-      const cleanUrl = raw.startsWith('http') ? raw.trim() : prefix + raw.trim() + '/exec';
-      localStorage.setItem(KEY_GAS, cleanUrl);
-      history.replaceState(null, '', location.pathname);
-    }
-
     initColorPalettes();
     setupSwipe();
 
-    // キャッシュがあれば復元、なければ初期シート（スーパー）を仮作成してすぐ使えるようにする
     try {
       const cached = JSON.parse(localStorage.getItem(KEY_CACHE));
       if (cached && cached.length) sheetsData = cached;
@@ -272,7 +257,6 @@
       openSettingsModal();
     }
 
-    // 30秒ごとに裏側で最新データを同期
     setInterval(() => {
       if (document.visibilityState === 'visible' && localStorage.getItem(KEY_GAS) && !saveTimer) {
         reloadData(true);
@@ -280,8 +264,6 @@
     }, 30000);
   };
 
-
-  // GAS API（POST）呼び出し共通関数
   async function callGasPost(payload) {
     const url = localStorage.getItem(KEY_GAS);
     if (!url) throw new Error('連携URLが未設定です');
@@ -295,7 +277,6 @@
     return json.result;
   }
 
-  // 全データ読み込み
   async function reloadData(isSilent = false) {
     const url = localStorage.getItem(KEY_GAS);
     if (!url) return;
@@ -322,7 +303,7 @@
   }
 
   function setSyncStatus(msg) { document.getElementById('syncStatus').textContent = msg; }
-  // 画面全体の再描画（タブバー ＋ 項目リスト）
+
   function renderAll() {
     if (!sheetsData || !sheetsData.length) return;
     const current = sheetsData.at(currentIdx);
@@ -375,7 +356,6 @@
     });
   }
 
-  // タブのタップ切り替え＆長押し編集
   function setupTabEvents(tabEl, idx) {
     let pressTimer = null, isLongPressed = false, startX = 0;
     const onStart = function(x) {
@@ -400,7 +380,6 @@
     tabEl.addEventListener('mouseup', onEnd);
   }
 
-  // カードのタップ（チェック）と長押し（ドラッグ並べ替え）管理
   function setupCardInteraction(el, idx) {
     let pressTimer = null, isDragging = false, hasMoved = false, startX = 0, startY = 0;
 
@@ -498,8 +477,6 @@
       window.addEventListener('mouseup', onMouseUp);
     });
   }
-
-  // チェック切り替え
   function toggleCheck(idx) {
     const items = sheetsData.at(currentIdx).items;
     if (idx < 0 || idx >= items.length) return;
@@ -518,7 +495,6 @@
     triggerSave();
   }
 
-  // 項目追加（PCバー / スマホモーダル）
   function addItem() {
     if (!sheetsData.length) return;
     const textEl = document.getElementById('newItemText');
@@ -553,7 +529,6 @@
     triggerSave();
   }
 
-  // 削除・編集・元に戻す
   function deleteItem(idx, e) {
     if (e) e.stopPropagation();
     saveUndoState();
@@ -579,178 +554,162 @@
     closeModals();
   }
   function saveUndoState() {
-undoHistory.push(JSON.stringify({ sheetIdx: currentIdx, items: sheetsData.at(currentIdx).items }));
-if (undoHistory.length > 20) undoHistory.shift();
-updateUndoButton();
-}
-function updateUndoButton() {
-const btn = document.getElementById('undoBtn');
-if (!btn) return;
-btn.disabled = undoHistory.length === 0;
-btn.style.opacity = undoHistory.length > 0 ? '1' : '0.4';
-}
-function undoLastAction() {
-if (!undoHistory.length) return;
-const last = JSON.parse(undoHistory.pop());
-currentIdx = last.sheetIdx;
-sheetsData.at(currentIdx).items = last.items;
-updateUndoButton();
-renderAll();
-triggerSave();
-}
-// GASへ自動保存（デバウンス処理＆ローカルキャッシュ更新）
-function triggerSave() {
-localStorage.setItem(KEY_CACHE, JSON.stringify(sheetsData));
-setSyncStatus('保存中...');
-clearTimeout(saveTimer);
-const current = sheetsData.at(currentIdx);
-saveTimer = setTimeout(async function() {
-try {
-await callGasPost({ action: 'saveSheetItems', sheetName: current.name, items: current.items });
-setSyncStatus('保存済');
-} catch (e) {
-setSyncStatus('保存失敗');
-} finally {
-saveTimer = null;
-}
-}, 600);
-}
-// 横スワイプでタブ切り替え
-function setupSwipe() {
-const area = document.getElementById('swipeArea');
-let touchStartX = 0, touchStartY = 0;
-area.addEventListener('touchstart', function(e) {
-touchStartX = e.changedTouches.item(0).screenX;
-touchStartY = e.changedTouches.item(0).screenY;
-}, { passive: true });
-area.addEventListener('touchend', function(e) {
-if (document.querySelector('.dragging')) return;
-const dx = e.changedTouches.item(0).screenX - touchStartX;
-const dy = e.changedTouches.item(0).screenY - touchStartY;
-if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-if (dx < 0 && currentIdx < sheetsData.length - 1) { currentIdx++; renderAll(); }
-else if (dx > 0 && currentIdx > 0) { currentIdx--; renderAll(); }
-}
-}, { passive: true });
-}
-// シート色・追加・名前変更・順番移動・削除
-function initColorPalettes() {
-['colorPalette', 'newSheetColorPalette'].forEach(function(id) {
-const container = document.getElementById(id);
-PRESET_COLORS.forEach(function(c) {
-const dot = document.createElement('div');
-dot.className = 'color-dot';
-dot.style.background = c;
-dot.onclick = function() { selectColor(c); };
-container.appendChild(dot);
-});
-});
-}
-function selectColor(c) {
-tempColor = c;
-document.getElementById('customColorPicker').value = c;
-document.querySelectorAll('.color-dot').forEach(d => d.classList.toggle('selected', rgbToHex(d.style.backgroundColor) === c.toLowerCase()));
-}
-function openColorModal() {
-if (!sheetsData.length) return;
-tempColor = sheetsData.at(currentIdx).color;
-selectColor(tempColor);
-document.getElementById('colorModal').classList.add('open');
-}
-async function applySheetColor() {
-const current = sheetsData.at(currentIdx);
-current.color = tempColor;
-localStorage.setItem(KEY_CACHE, JSON.stringify(sheetsData));
-closeModals(); renderAll();
-try { await callGasPost({ action: 'updateSheetColor', sheetName: current.name, color: tempColor }); } catch (e) {}
-}
-function openAddSheetModal() {
-document.getElementById('newSheetName').value = '';
-selectColor(PRESET_COLORS.at(Math.floor(Math.random() * PRESET_COLORS.length)));
-document.getElementById('addSheetModal').classList.add('open');
-}
-async function createNewSheet() {
-const name = document.getElementById('newSheetName').value.trim();
-if (!name) return;
-closeModals(); setSyncStatus('作成中...');
-try {
-await callGasPost({ action: 'addNewSheet', sheetName: name, color: tempColor });
-sheetsData.push({ name, color: tempColor, items: [] });
-localStorage.setItem(KEY_CACHE, JSON.stringify(sheetsData));
-currentIdx = sheetsData.length - 1;
-renderAll(); setSyncStatus('');
-} catch (err) { alert(err.message); setSyncStatus(''); }
-}
-function openEditSheetModal(idx) {
-editingSheetIdx = idx; currentIdx = idx; renderAll();
-document.getElementById('editSheetNameInput').value = sheetsData.at(idx).name;
-document.getElementById('editSheetModal').classList.add('open');
-}
-async function saveSheetName() {
-const newName = document.getElementById('editSheetNameInput').value.trim();
-const targetSheet = sheetsData.at(editingSheetIdx);
-if (!newName || newName === targetSheet.name) { closeModals(); return; }
-const oldName = targetSheet.name;
-closeModals(); setSyncStatus('名前変更中...');
-try {
-await callGasPost({ action: 'renameSheet', oldName, newName });
-targetSheet.name = newName;
-localStorage.setItem(KEY_CACHE, JSON.stringify(sheetsData));
-renderAll(); setSyncStatus('');
-} catch (err) { alert(err.message); setSyncStatus(''); }
-}
-async function moveTab(direction) {
-const newIdx = editingSheetIdx + direction;
-if (newIdx < 0 || newIdx >= sheetsData.length) return;
-const targetSheet = sheetsData.at(editingSheetIdx);
-sheetsData.splice(newIdx, 0, sheetsData.splice(editingSheetIdx, 1).at(0));
-editingSheetIdx = newIdx; currentIdx = newIdx; renderAll();
-setSyncStatus('順番保存中...');
-try {
-await callGasPost({ action: 'moveSheetOrder', sheetName: targetSheet.name, direction });
-localStorage.setItem(KEY_CACHE, JSON.stringify(sheetsData));
-setSyncStatus('');
-} catch (e) { setSyncStatus('移動失敗'); }
-}
-async function deleteCurrentSheet() {
-const name = sheetsData.at(currentIdx).name;
-if (!confirm('「' + name + '」を削除しますか？')) return;
-closeModals(); setSyncStatus('削除中...');
-try {
-await callGasPost({ action: 'deleteSheet', sheetName: name });
-sheetsData.splice(currentIdx, 1);
-currentIdx = Math.max(0, currentIdx - 1);
-localStorage.setItem(KEY_CACHE, JSON.stringify(sheetsData));
-renderAll(); setSyncStatus('');
-} catch (err) { alert(err.message); setSyncStatus(''); }
-}
-  // システム連携・共有モーダル
-  function openSettingsModal() {
-    const url = localStorage.getItem(KEY_GAS) || '';
-    document.getElementById('gasUrlInput').value = url;
-    const match = url.match(/\/s\/([a-zA-Z0-9_-]+)/);
-    const shareUrl = match
-      ? location.origin + location.pathname + '?id=' + match[1]
-      : (url ? location.origin + location.pathname + '?api=' + encodeURIComponent(url) : '');
-    document.getElementById('shareUrlInput').value = shareUrl;
-    document.getElementById('settingsModal').classList.add('open');
+    undoHistory.push(JSON.stringify({ sheetIdx: currentIdx, items: sheetsData.at(currentIdx).items }));
+    if (undoHistory.length > 20) undoHistory.shift();
+    updateUndoButton();
+  }
+  function updateUndoButton() {
+    const btn = document.getElementById('undoBtn');
+    if (!btn) return;
+    btn.disabled = undoHistory.length === 0;
+    btn.style.opacity = undoHistory.length > 0 ? '1' : '0.4';
+  }
+  function undoLastAction() {
+    if (!undoHistory.length) return;
+    const last = JSON.parse(undoHistory.pop());
+    currentIdx = last.sheetIdx;
+    sheetsData.at(currentIdx).items = last.items;
+    updateUndoButton();
+    renderAll();
+    triggerSave();
   }
 
+  function triggerSave() {
+    localStorage.setItem(KEY_CACHE, JSON.stringify(sheetsData));
+    setSyncStatus('保存中...');
+    clearTimeout(saveTimer);
+    const current = sheetsData.at(currentIdx);
+    saveTimer = setTimeout(async function() {
+      try {
+        await callGasPost({ action: 'saveSheetItems', sheetName: current.name, items: current.items });
+        setSyncStatus('保存済');
+      } catch (e) {
+        setSyncStatus('保存失敗');
+      } finally {
+        saveTimer = null;
+      }
+    }, 600);
+  }
+
+  function setupSwipe() {
+    const area = document.getElementById('swipeArea');
+    let touchStartX = 0, touchStartY = 0;
+    area.addEventListener('touchstart', function(e) {
+      touchStartX = e.changedTouches.item(0).screenX;
+      touchStartY = e.changedTouches.item(0).screenY;
+    }, { passive: true });
+    area.addEventListener('touchend', function(e) {
+      if (document.querySelector('.dragging')) return;
+      const dx = e.changedTouches.item(0).screenX - touchStartX;
+      const dy = e.changedTouches.item(0).screenY - touchStartY;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        if (dx < 0 && currentIdx < sheetsData.length - 1) { currentIdx++; renderAll(); }
+        else if (dx > 0 && currentIdx > 0) { currentIdx--; renderAll(); }
+      }
+    }, { passive: true });
+  }
+
+  function initColorPalettes() {
+    ['colorPalette', 'newSheetColorPalette'].forEach(function(id) {
+      const container = document.getElementById(id);
+      PRESET_COLORS.forEach(function(c) {
+        const dot = document.createElement('div');
+        dot.className = 'color-dot';
+        dot.style.background = c;
+        dot.onclick = function() { selectColor(c); };
+        container.appendChild(dot);
+      });
+    });
+  }
+  function selectColor(c) {
+    tempColor = c;
+    document.getElementById('customColorPicker').value = c;
+    document.querySelectorAll('.color-dot').forEach(d => d.classList.toggle('selected', rgbToHex(d.style.backgroundColor) === c.toLowerCase()));
+  }
+  function openColorModal() {
+    if (!sheetsData.length) return;
+    tempColor = sheetsData.at(currentIdx).color;
+    selectColor(tempColor);
+    document.getElementById('colorModal').classList.add('open');
+  }
+  async function applySheetColor() {
+    const current = sheetsData.at(currentIdx);
+    current.color = tempColor;
+    localStorage.setItem(KEY_CACHE, JSON.stringify(sheetsData));
+    closeModals(); renderAll();
+    try { await callGasPost({ action: 'updateSheetColor', sheetName: current.name, color: tempColor }); } catch (e) {}
+  }
+  function openAddSheetModal() {
+    document.getElementById('newSheetName').value = '';
+    selectColor(PRESET_COLORS.at(Math.floor(Math.random() * PRESET_COLORS.length)));
+    document.getElementById('addSheetModal').classList.add('open');
+  }
+  async function createNewSheet() {
+    const name = document.getElementById('newSheetName').value.trim();
+    if (!name) return;
+    closeModals(); setSyncStatus('作成中...');
+    try {
+      await callGasPost({ action: 'addNewSheet', sheetName: name, color: tempColor });
+      sheetsData.push({ name, color: tempColor, items: [] });
+      localStorage.setItem(KEY_CACHE, JSON.stringify(sheetsData));
+      currentIdx = sheetsData.length - 1;
+      renderAll(); setSyncStatus('');
+    } catch (err) { alert(err.message); setSyncStatus(''); }
+  }
+  function openEditSheetModal(idx) {
+    editingSheetIdx = idx; currentIdx = idx; renderAll();
+    document.getElementById('editSheetNameInput').value = sheetsData.at(idx).name;
+    document.getElementById('editSheetModal').classList.add('open');
+  }
+  async function saveSheetName() {
+    const newName = document.getElementById('editSheetNameInput').value.trim();
+    const targetSheet = sheetsData.at(editingSheetIdx);
+    if (!newName || newName === targetSheet.name) { closeModals(); return; }
+    const oldName = targetSheet.name;
+    closeModals(); setSyncStatus('名前変更中...');
+    try {
+      await callGasPost({ action: 'renameSheet', oldName, newName });
+      targetSheet.name = newName;
+      localStorage.setItem(KEY_CACHE, JSON.stringify(sheetsData));
+      renderAll(); setSyncStatus('');
+    } catch (err) { alert(err.message); setSyncStatus(''); }
+  }
+  async function moveTab(direction) {
+    const newIdx = editingSheetIdx + direction;
+    if (newIdx < 0 || newIdx >= sheetsData.length) return;
+    const targetSheet = sheetsData.at(editingSheetIdx);
+    sheetsData.splice(newIdx, 0, sheetsData.splice(editingSheetIdx, 1).at(0));
+    editingSheetIdx = newIdx; currentIdx = newIdx; renderAll();
+    setSyncStatus('順番保存中...');
+    try {
+      await callGasPost({ action: 'moveSheetOrder', sheetName: targetSheet.name, direction });
+      localStorage.setItem(KEY_CACHE, JSON.stringify(sheetsData));
+      setSyncStatus('');
+    } catch (e) { setSyncStatus('移動失敗'); }
+  }
+  async function deleteCurrentSheet() {
+    const name = sheetsData.at(currentIdx).name;
+    if (!confirm('「' + name + '」を削除しますか？')) return;
+    closeModals(); setSyncStatus('削除中...');
+    try {
+      await callGasPost({ action: 'deleteSheet', sheetName: name });
+      sheetsData.splice(currentIdx, 1);
+      currentIdx = Math.max(0, currentIdx - 1);
+      localStorage.setItem(KEY_CACHE, JSON.stringify(sheetsData));
+      renderAll(); setSyncStatus('');
+    } catch (err) { alert(err.message); setSyncStatus(''); }
+  }
+
+  function openSettingsModal() {
+    document.getElementById('gasUrlInput').value = localStorage.getItem(KEY_GAS) || '';
+    document.getElementById('settingsModal').classList.add('open');
+  }
   function saveGasUrlSetting() {
     const val = document.getElementById('gasUrlInput').value.trim();
     if (!val) return;
     localStorage.setItem(KEY_GAS, val);
     closeModals();
     reloadData(false);
-  }
-  function copyShareUrl() {
-    const el = document.getElementById('shareUrlInput');
-    if (!el.value) return;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(el.value).then(() => alert('共有URLをコピーしました！'));
-    } else {
-      el.select(); document.execCommand('copy'); alert('共有URLをコピーしました！');
-    }
   }
 
   function closeModals() { document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open')); }
@@ -766,4 +725,3 @@ renderAll(); setSyncStatus('');
 </script>
 </body>
 </html>
-
