@@ -480,7 +480,7 @@
   function toggleCheck(idx) {
     const items = sheetsData.at(currentIdx).items;
     if (idx < 0 || idx >= items.length) return;
-    saveUndoState();
+    saveUndoState(); // ← 項目を抜き取る「前」に移動！
     const target = items.splice(idx, 1).at(0);
     if (!target) return;
     target.checked = !target.checked;
@@ -494,7 +494,6 @@
     renderAll();
     triggerSave();
   }
-
 
   function addItem() {
     if (!sheetsData.length) return;
