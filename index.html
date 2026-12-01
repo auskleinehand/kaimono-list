@@ -728,13 +728,15 @@ renderAll(); setSyncStatus('');
   function openSettingsModal() {
     const url = localStorage.getItem(KEY_GAS) || '';
     document.getElementById('gasUrlInput').value = url;
-    const match = url.match(/\/s\/([^\/]+)\/exec/);
+    // /s/ の後ろにあるID部分だけを確実に抜き出す
+    const match = url.match(/\/s\/([a-zA-Z0-9_-]+)/);
     const shareUrl = match
-      ? location.origin + location.pathname + '?id=' + match.at(1)
+      ? location.origin + location.pathname + '?id=' + match[1]
       : (url ? location.origin + location.pathname + '?api=' + encodeURIComponent(url) : '');
     document.getElementById('shareUrlInput').value = shareUrl;
     document.getElementById('settingsModal').classList.add('open');
   }
+
   function saveGasUrlSetting() {
     const val = document.getElementById('gasUrlInput').value.trim();
     if (!val) return;
